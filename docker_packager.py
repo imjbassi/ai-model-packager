@@ -32,7 +32,7 @@ RUN pip install --no-cache-dir --upgrade pip \\
  && pip install --no-cache-dir -r requirements.txt
 
 COPY {support_files} ./
-COPY {model_filename} ./
+COPY ["{model_filename}", "./"]
 {sample_copy}
 # Run as an unprivileged user; the model and scripts stay read-only to it.
 RUN useradd --create-home --uid 10001 appuser && chown -R appuser:appuser /app

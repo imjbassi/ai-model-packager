@@ -37,7 +37,7 @@ def _nchw_input(input_image: Optional[str], size: int = DEFAULT_IMAGE_SIZE):
     import numpy as np
 
     if input_image and os.path.exists(input_image):
-        print(f"Processing image: {input_image}")
+        print(f"Processing image: {input_image}", file=sys.stderr)
         array = _load_image_array(input_image, size)
         mean = np.asarray(IMAGENET_MEAN, dtype="float32")
         std = np.asarray(IMAGENET_STD, dtype="float32")
@@ -46,7 +46,7 @@ def _nchw_input(input_image: Optional[str], size: int = DEFAULT_IMAGE_SIZE):
 
     if input_image:
         print(f"Warning: image file not found: {input_image}", file=sys.stderr)
-    print("Using dummy input tensor (no image provided)")
+    print("Using dummy input tensor (no image provided)", file=sys.stderr)
     return np.random.rand(1, 3, size, size).astype("float32")
 
 
@@ -55,12 +55,12 @@ def _nhwc_input(input_image: Optional[str], size: int = DEFAULT_IMAGE_SIZE):
     import numpy as np
 
     if input_image and os.path.exists(input_image):
-        print(f"Processing image: {input_image}")
+        print(f"Processing image: {input_image}", file=sys.stderr)
         return np.expand_dims(_load_image_array(input_image, size), axis=0)
 
     if input_image:
         print(f"Warning: image file not found: {input_image}", file=sys.stderr)
-    print("Using dummy input tensor (no image provided)")
+    print("Using dummy input tensor (no image provided)", file=sys.stderr)
     return np.random.rand(1, size, size, 3).astype("float32")
 
 
@@ -90,7 +90,13 @@ def top_predictions(scores, top_k: int = 5, labels: Optional[Sequence[str]] = No
     """
     import numpy as np
 
-    probabilities = _softmax(np.ravel(scores))
+    flat = np.ravel(np.asarray(scores, dtype="float64"))
+    # Outputs that are already probabilities (predict_proba, a softmax head)
+    # must not be pushed through softmax a second time.
+    if flat.size and np.all(flat >= 0.0) and abs(float(flat.sum()) - 1.0) <= 1e-3:
+        probabilities = flat
+    else:
+        probabilities = _softmax(flat)
     top_k = max(1, min(top_k, probabilities.shape[0]))
     order = np.argsort(probabilities)[::-1][:top_k]
 
@@ -143,6 +149,11 @@ def run_pytorch_inference(model_path, input_image=None, top_k=5, labels=None, as
     import torch
 
     model = load_model(model_path)
+    if isinstance(model, dict):
+        raise TypeError(
+            "this file holds a state_dict (weights only), not a full model; "
+            "save the whole module with torch.save(model, path) to package it"
+        )
     tensor = torch.from_numpy(_nchw_input(input_image))
 
     with torch.no_grad():
@@ -188,6 +199,9 @@ def run_sklearn_inference(model_path, input_image=None, top_k=5, labels=None, as
 
     if hasattr(model, "predict_proba"):
         scores = np.asarray(model.predict_proba(features))
+        if labels is None and hasattr(model, "classes_"):
+            # predict_proba columns follow model.classes_, not 0..n-1.
+            labels = [f"Class {cls}" for cls in model.classes_]
         _report(top_predictions(scores, top_k, labels), as_json)
         return scores
 

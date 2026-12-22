@@ -28,7 +28,7 @@ MODEL = "{model_filename}"
 
 
 def main() -> int:
-    print("Installing dependencies...")
+    print("Installing dependencies...", file=sys.stderr)
     try:
         subprocess.check_call(
             [sys.executable, "-m", "pip", "install", "-q", "-r", str(HERE / "requirements.txt")]
@@ -39,12 +39,12 @@ def main() -> int:
 
     cmd = [sys.executable, str(HERE / "infer.py"), "--model", str(HERE / MODEL)]
     sample = HERE / "{sample_image}"
-    if sample.exists():
+    if sample.is_file():
         cmd += ["--test-input", str(sample)]
     # Anything passed to run.py (e.g. --top-k 3) is forwarded to infer.py.
     cmd += sys.argv[1:]
 
-    print("Running inference...")
+    print("Running inference...", file=sys.stderr)
     try:
         subprocess.check_call(cmd, cwd=str(HERE))
     except subprocess.CalledProcessError as exc:

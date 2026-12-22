@@ -267,7 +267,7 @@ The suite exercises format detection, build-context generation, image-name valid
 - Container isolation constrains the packaged model at runtime.
 - Dependencies are installed exclusively from the Python Package Index.
 - The use of private container registries is recommended for proprietary or sensitive models.
-- Deserialization of a PyTorch `.pth` file executes arbitrary pickled code. Models should therefore be packaged only from trusted sources; `model_loader.load_model()` accepts `weights_only=True` for artifacts containing only a state dictionary.
+- Deserialization of a PyTorch `.pth` file executes arbitrary pickled code. Models should therefore be packaged only from trusted sources; `model_loader.load_model()` accepts `weights_only=True` for artifacts containing only a state dictionary. Such a file can be loaded but not run: `infer.py` needs a full module saved with `torch.save(model, path)` and reports an error for a state dictionary.
 - Images should be scanned with a vulnerability scanner such as Docker Scout or Trivy prior to deployment.
 
 ---
