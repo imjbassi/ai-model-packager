@@ -9,7 +9,7 @@ description = "Package trained ML models into deployable Docker images or portab
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
-authors = [{ name = "Imjot Bassi" }]
+authors = [{ name = "Jaiveer Bassi" }]
 keywords = ["machine-learning", "docker", "deployment", "mlops", "packaging"]
 classifiers = [
     "Development Status :: 4 - Beta",
